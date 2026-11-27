@@ -91,4 +91,6 @@ export const petsApi = {
       .then(toPet),
   update: (id: string, input: PetInput) =>
     apiClient.patch<PetRecord>(`/pets/${id}`, toBody(input)).then(toPet),
+  // Solo para quitar duplicados: el API responde 409 si la mascota tiene citas.
+  remove: (id: string) => apiClient.delete<void>(`/pets/${id}`),
 };

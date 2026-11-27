@@ -17,6 +17,9 @@ import { isInServiceArea } from "@/modules/shared/lib/maps-links";
 import { isIncomplete } from "@/modules/shared/lib/selectors";
 import { AppointmentDetailModal } from "@/modules/shared/components/AppointmentDetailModal";
 import { AppointmentForm } from "@/modules/shared/components/AppointmentForm";
+import { ErrorModal } from "@/modules/shared/components/ErrorModal";
+import { Modal, ModalHeader } from "@/modules/shared/components/Modal";
+import { PawPrintsSpinner } from "@/modules/shared/components/PawPrintsSpinner";
 import { WalkingDogLoader } from "@/modules/shared/components/WalkingDogLoader";
 import { WarningIcon } from "@/modules/shared/components/WarningIcon";
 import { WhatsAppButton } from "@/modules/shared/components/WhatsAppButton";
@@ -24,6 +27,7 @@ import type { Appointment, Pet } from "@/modules/shared/types";
 
 import { OwnerForm } from "./OwnerForm";
 import { PetForm } from "./PetForm";
+import { useDeletePet } from "./hooks/useDeletePet";
 import { useOwnerDetail } from "./hooks/useOwnerDetail";
 
 // Puerto de "Ficha del Dueño" (renderOwnerDetail() en app.js).
@@ -43,6 +47,7 @@ export function OwnerDetail({ ownerId }: { ownerId: string }) {
   const [editingOwner, setEditingOwner] = useState(false);
   const [petModal, setPetModal] = useState<"new" | Pet | null>(null);
   const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
+  const deletePet = useDeletePet();
 
   if (loading) {
     return (
@@ -193,9 +198,17 @@ export function OwnerDetail({ ownerId }: { ownerId: string }) {
                         ) : null}
                       </div>
                     </div>
-                    <button className="btn btn-ghost btn-sm" onClick={() => setPetModal(p)}>
-                      Editar
-                    </button>
+                    <div className="pet-card-actions">
+                      <button className="btn btn-ghost btn-sm" onClick={() => setPetModal(p)}>
+                        Editar
+                      </button>
+                      <button
+                        className="btn btn-text btn-sm pet-card-delete"
+                        onClick={() => deletePet.ask(p)}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
                   </div>
                 );
               })
@@ -225,6 +238,38 @@ export function OwnerDetail({ ownerId }: { ownerId: string }) {
       {editingOwner && (
         <OwnerForm owner={owner} existingOwners={[]} onClose={() => setEditingOwner(false)} />
       )}
+      {deletePet.pending ? (
+        <Modal onClose={deletePet.cancel} blocking={deletePet.deleting}>
+          <ModalHeader title={`¿Eliminar a ${deletePet.pending.name}?`} />
+          <p className="modal-body-text">
+            Usalo solo para quitar una mascota cargada dos veces. Se borra junto con su lugar en la
+            lista de espera, y no se puede deshacer. Si tiene citas no se puede eliminar.
+          </p>
+          <div className="modal-actions">
+            <button
+              className="btn btn-ghost"
+              onClick={deletePet.cancel}
+              disabled={deletePet.deleting}
+            >
+              Cancelar
+            </button>
+            <button
+              className={`btn btn-destructive ${deletePet.deleting ? "btn-loading" : ""}`}
+              onClick={deletePet.confirm}
+              disabled={deletePet.deleting}
+            >
+              {deletePet.deleting ? <PawPrintsSpinner /> : "Eliminar"}
+            </button>
+          </div>
+        </Modal>
+      ) : null}
+      {deletePet.error ? (
+        <ErrorModal
+          title="No se pudo eliminar"
+          message={deletePet.error}
+          onClose={deletePet.clearError}
+        />
+      ) : null}
       {petModal && (
         <PetForm
           pet={petModal === "new" ? null : petModal}
