@@ -72,6 +72,7 @@ export function usePetForm({
       groomingEvery: pet?.groomingFrequency ? String(pet.groomingFrequency.every) : "",
       groomingUnit: pet?.groomingFrequency?.unit ?? "",
       avgServiceDuration: pet?.avgServiceDuration != null ? String(pet.avgServiceDuration) : "",
+      lastVisitDate: "",
     },
   });
 
@@ -96,6 +97,7 @@ export function usePetForm({
       locationPoint: pointChange(initialPoint, values.hasOwnLocation ? values.point : null),
       groomingFrequency: toFrequency(values),
       avgServiceDuration: values.avgServiceDuration ? Number(values.avgServiceDuration) : null,
+      lastVisitDate: values.lastVisitDate || undefined,
     };
   }
 
@@ -123,6 +125,8 @@ export function usePetForm({
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: ["owners"] });
       void queryClient.invalidateQueries({ queryKey: ["pets", { ownerId }] });
+      // La última cita se guarda como cita: refresca agenda y próximas citas.
+      void queryClient.invalidateQueries({ queryKey: ["appointments"] });
       onSaved?.(saved);
       onClose();
       setStage("form");
