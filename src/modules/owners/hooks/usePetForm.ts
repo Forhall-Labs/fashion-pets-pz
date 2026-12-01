@@ -10,6 +10,7 @@ import { translateApiError } from "@/modules/shared/lib/api-errors";
 import { appointmentsApi } from "@/modules/shared/lib/appointments-api";
 import { pointChange, toMapPoint, type MapPoint } from "@/modules/shared/lib/map-point";
 import { petFormSchema, type PetFormValues } from "@/modules/shared/lib/pet-schema";
+import { isGroomingUnit, sameFrequency } from "@/modules/shared/lib/grooming-frequency";
 import { petsApi, type PetInput } from "@/modules/shared/lib/pets-api";
 import type { GroomingFrequency, Pet, PetSize } from "@/modules/shared/types";
 
@@ -68,7 +69,8 @@ export function usePetForm({
       hasOwnLocation: pet != null && (!!pet.locationAddress || pet.lat != null),
       locationAddress: pet?.locationAddress ?? "",
       point: initialPoint,
-      groomingFrequency: pet?.groomingFrequency ?? "",
+      groomingEvery: pet?.groomingFrequency ? String(pet.groomingFrequency.every) : "",
+      groomingUnit: pet?.groomingFrequency?.unit ?? "",
       avgServiceDuration: pet?.avgServiceDuration != null ? String(pet.avgServiceDuration) : "",
     },
   });
@@ -92,7 +94,7 @@ export function usePetForm({
       // a usar la del dueño.
       locationAddress: values.hasOwnLocation ? values.locationAddress.trim() || null : null,
       locationPoint: pointChange(initialPoint, values.hasOwnLocation ? values.point : null),
-      groomingFrequency: (values.groomingFrequency || null) as GroomingFrequency | null,
+      groomingFrequency: toFrequency(values),
       avgServiceDuration: values.avgServiceDuration ? Number(values.avgServiceDuration) : null,
     };
   }
@@ -158,8 +160,8 @@ export function usePetForm({
   async function proceedAfterDuplicateCheck(values: PetFormValues) {
     setError(null);
     const input = buildInput(values);
-    const newFrequency = values.groomingFrequency || null;
-    const frequencyChanged = editing && pet.groomingFrequency !== newFrequency;
+    const frequencyChanged =
+      editing && !sameFrequency(pet.groomingFrequency, input.groomingFrequency);
 
     if (!frequencyChanged) {
       mutation.mutate({ input, cancelFutureAppointments: false });
@@ -231,6 +233,11 @@ export function usePetForm({
     mutation.mutate({ input: buildInput(getValues()), cancelFutureAppointments: true });
   }
 
+  function setFrequency(frequency: GroomingFrequency | null) {
+    setValue("groomingEvery", frequency ? String(frequency.every) : "", { shouldValidate: true });
+    setValue("groomingUnit", frequency?.unit ?? "", { shouldValidate: true });
+  }
+
   function setPoint(point: MapPoint | null) {
     setValue("point", point, { shouldValidate: true });
   }
@@ -246,7 +253,10 @@ export function usePetForm({
     name: watch("name"),
     isAggressive: watch("isAggressive"),
     toggleAggressive,
-    incomplete: !watch("groomingFrequency") || !watch("avgServiceDuration"),
+    frequency: toFrequency(watch()),
+    groomingEvery: watch("groomingEvery"),
+    setFrequency,
+    incomplete: !watch("groomingUnit") || !watch("avgServiceDuration"),
     submitting: mutation.isPending || checkingConflict,
     error,
     clearError: () => setError(null),
@@ -262,4 +272,13 @@ export function usePetForm({
     cancelFrequencyConflict: () => setStage("form"),
     handleSubmit: handleSubmit(onValid),
   };
+}
+
+/** Unidad vacía (o número inválido) = sin definir. El schema ya validó el número. */
+function toFrequency(
+  values: Pick<PetFormValues, "groomingEvery" | "groomingUnit">,
+): GroomingFrequency | null {
+  const every = Number(values.groomingEvery);
+  if (!isGroomingUnit(values.groomingUnit) || !Number.isInteger(every) || every < 1) return null;
+  return { every, unit: values.groomingUnit };
 }

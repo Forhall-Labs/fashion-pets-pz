@@ -4,7 +4,13 @@
 
 export type PetSize = "small" | "medium" | "extra_large";
 
-export type GroomingFrequency = "twice_a_month" | "once_a_month" | "once_every_two_months";
+export type GroomingUnit = "day" | "week" | "month";
+
+/** "Cada N días / semanas / meses" — ver shared/lib/grooming-frequency.ts. */
+export interface GroomingFrequency {
+  every: number;
+  unit: GroomingUnit;
+}
 
 // "quick_service" = servicio del catálogo (Épica 8): la cita trae `serviceId`.
 export type ServiceType = "full_groom" | "quick_service";
