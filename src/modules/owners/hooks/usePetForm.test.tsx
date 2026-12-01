@@ -194,6 +194,59 @@ describe("usePetForm", () => {
     expect(listAppointments).not.toHaveBeenCalled();
   });
 
+  it("sends the last visit date so the API records it as a completed appointment", async () => {
+    create.mockResolvedValue({ ...REX, id: "new" });
+    const { result } = renderHook(
+      () => usePetForm({ ownerId: "o1", existingPets: [], onClose: vi.fn() }),
+      { wrapper: createWrapper() },
+    );
+
+    act(() => {
+      fillRequiredFields(result.current.setValue);
+      result.current.setValue("lastVisitDate", "2026-11-20");
+    });
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent());
+    });
+
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][0].lastVisitDate).toBe("2026-11-20");
+  });
+
+  it("leaves the last visit out when the field is empty", async () => {
+    create.mockResolvedValue({ ...REX, id: "new" });
+    const { result } = renderHook(
+      () => usePetForm({ ownerId: "o1", existingPets: [], onClose: vi.fn() }),
+      { wrapper: createWrapper() },
+    );
+
+    act(() => fillRequiredFields(result.current.setValue));
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent());
+    });
+
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][0].lastVisitDate).toBeUndefined();
+  });
+
+  it("rejects a future last visit before calling the API", async () => {
+    const { result } = renderHook(
+      () => usePetForm({ ownerId: "o1", existingPets: [], onClose: vi.fn() }),
+      { wrapper: createWrapper() },
+    );
+
+    act(() => {
+      fillRequiredFields(result.current.setValue);
+      result.current.setValue("lastVisitDate", "2999-01-01");
+    });
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent());
+    });
+
+    expect(result.current.errors.lastVisitDate).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("requires confirming the aggressive flag before it's set", () => {
     const { result } = renderHook(
       () => usePetForm({ ownerId: "o1", existingPets: [], onClose: vi.fn() }),
