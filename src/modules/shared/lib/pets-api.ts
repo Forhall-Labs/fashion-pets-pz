@@ -1,6 +1,7 @@
 // Mismo rol que owners-api.ts pero para `Pet` — mapea locationLat/locationLng
 // y avgServiceDurationMinutes (API) a lat/lng/avgServiceDuration (frontend).
 
+import { isGroomingUnit } from "./grooming-frequency";
 import type { GroomingFrequency, Pet, PetSize } from "../types";
 import { apiClient, toQueryString, type Page } from "./api-client";
 import type { MapPoint } from "./map-point";
@@ -12,7 +13,8 @@ interface PetRecord {
   breed: string | null;
   size: PetSize;
   isAggressive: boolean;
-  groomingFrequency: GroomingFrequency | null;
+  groomingEvery: number | null;
+  groomingUnit: string | null;
   needsPickup: boolean;
   locationAddress: string | null;
   locationLat: string | number | null;
@@ -31,7 +33,10 @@ function toPet(record: PetRecord): Pet {
     breed: record.breed,
     size: record.size,
     isAggressive: record.isAggressive,
-    groomingFrequency: record.groomingFrequency,
+    groomingFrequency:
+      record.groomingEvery != null && record.groomingUnit && isGroomingUnit(record.groomingUnit)
+        ? { every: record.groomingEvery, unit: record.groomingUnit }
+        : null,
     needsPickup: record.needsPickup,
     locationAddress: record.locationAddress,
     lat: record.locationLat != null ? Number(record.locationLat) : null,
@@ -70,7 +75,8 @@ function toBody(input: PetInput) {
       locationLat: input.locationPoint?.lat ?? null,
       locationLng: input.locationPoint?.lng ?? null,
     }),
-    groomingFrequency: input.groomingFrequency || null,
+    groomingEvery: input.groomingFrequency?.every ?? null,
+    groomingUnit: input.groomingFrequency?.unit ?? null,
     avgServiceDurationMinutes: input.avgServiceDuration || null,
   };
 }
