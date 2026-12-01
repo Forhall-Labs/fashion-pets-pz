@@ -5,8 +5,15 @@ import { Modal, ModalHeader } from "@/modules/shared/components/Modal";
 import { IncompleteBadge } from "@/modules/shared/components/Badge";
 import { LocationPicker } from "@/modules/shared/components/LocationPicker";
 import { PawPrintsSpinner } from "@/modules/shared/components/PawPrintsSpinner";
-import { FREQ_LABEL, SIZE_LABEL } from "@/modules/shared/lib/labels";
-import type { GroomingFrequency, Owner, Pet, PetSize } from "@/modules/shared/types";
+import {
+  FREQUENCY_PRESETS,
+  GROOMING_UNITS,
+  frequencyLabel,
+  sameFrequency,
+  unitLabel,
+} from "@/modules/shared/lib/grooming-frequency";
+import { SIZE_LABEL } from "@/modules/shared/lib/labels";
+import type { Owner, Pet, PetSize } from "@/modules/shared/types";
 
 import { usePetForm } from "./hooks/usePetForm";
 
@@ -19,11 +26,6 @@ interface PetFormProps {
 }
 
 const SIZE_OPTIONS: PetSize[] = ["small", "medium", "extra_large"];
-const FREQ_OPTIONS: GroomingFrequency[] = [
-  "twice_a_month",
-  "once_a_month",
-  "once_every_two_months",
-];
 
 // Puerto de openPetForm() (docs/prototype/app.js:762-860) — form de
 // creación/edición de mascota, con la confirmación de "es agresivo", el
@@ -40,6 +42,9 @@ export function PetForm({ pet = null, owner, existingPets, onSaved, onClose }: P
     name,
     isAggressive,
     toggleAggressive,
+    frequency,
+    setFrequency,
+    groomingEvery,
     incomplete,
     submitting,
     error,
@@ -185,18 +190,44 @@ export function PetForm({ pet = null, owner, existingPets, onSaved, onClose }: P
               Usa la ubicación del dueño: {ownerLocationLabel(owner)}
             </p>
           )}
-          <div className="field-row">
-            <div className="field">
-              <label htmlFor="pf-freq">Frecuencia de grooming</label>
-              <select id="pf-freq" {...register("groomingFrequency")}>
+          <fieldset className={`field freq-field ${errors.groomingEvery ? "has-error" : ""}`}>
+            <legend>Frecuencia de grooming</legend>
+            <div className="freq-inputs">
+              <span aria-hidden="true">Cada</span>
+              <input
+                type="number"
+                id="pf-freq-every"
+                aria-label="Cada cuántos"
+                min={1}
+                step={1}
+                inputMode="numeric"
+                {...register("groomingEvery")}
+              />
+              <select id="pf-freq-unit" aria-label="Unidad" {...register("groomingUnit")}>
                 <option value="">Sin definir</option>
-                {FREQ_OPTIONS.map((f) => (
-                  <option key={f} value={f}>
-                    {FREQ_LABEL[f]}
+                {GROOMING_UNITS.map((u) => (
+                  <option key={u} value={u}>
+                    {unitLabel(u, Number(groomingEvery) || 2)}
                   </option>
                 ))}
               </select>
             </div>
+            <div className="freq-presets" role="group" aria-label="Frecuencias comunes">
+              {FREQUENCY_PRESETS.map((f) => (
+                <button
+                  key={`${f.every}-${f.unit}`}
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  aria-pressed={sameFrequency(frequency, f)}
+                  onClick={() => setFrequency(f)}
+                >
+                  {frequencyLabel(f)}
+                </button>
+              ))}
+            </div>
+            <span className="error-msg">{errors.groomingEvery?.message}</span>
+          </fieldset>
+          <div className="field-row">
             <div className="field">
               <label htmlFor="pf-duration">Duración promedio (min)</label>
               <input type="number" id="pf-duration" min={1} {...register("avgServiceDuration")} />

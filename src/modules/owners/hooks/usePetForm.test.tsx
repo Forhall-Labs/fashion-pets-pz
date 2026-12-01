@@ -117,6 +117,83 @@ describe("usePetForm", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("saves a custom frequency typed as number + unit (every 6 weeks)", async () => {
+    create.mockResolvedValue({ ...REX, id: "new" });
+    const { result } = renderHook(
+      () => usePetForm({ ownerId: "o1", existingPets: [], onClose: vi.fn() }),
+      { wrapper: createWrapper() },
+    );
+
+    act(() => {
+      fillRequiredFields(result.current.setValue);
+      result.current.setValue("groomingEvery", "6");
+      result.current.setValue("groomingUnit", "week");
+    });
+    expect(result.current.frequency).toEqual({ every: 6, unit: "week" });
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent());
+    });
+
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][0].groomingFrequency).toEqual({ every: 6, unit: "week" });
+  });
+
+  it("rejects a frequency above one year (13 months)", async () => {
+    const { result } = renderHook(
+      () => usePetForm({ ownerId: "o1", existingPets: [], onClose: vi.fn() }),
+      { wrapper: createWrapper() },
+    );
+
+    act(() => {
+      fillRequiredFields(result.current.setValue);
+      result.current.setFrequency({ every: 13, unit: "month" });
+    });
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent());
+    });
+
+    expect(result.current.errors.groomingEvery?.message).toBe(
+      "Elegí un número entero entre 1 y 12.",
+    );
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("an empty unit means no frequency (Sin definir), whatever the number", async () => {
+    create.mockResolvedValue({ ...REX, id: "new" });
+    const { result } = renderHook(
+      () => usePetForm({ ownerId: "o1", existingPets: [], onClose: vi.fn() }),
+      { wrapper: createWrapper() },
+    );
+
+    act(() => {
+      fillRequiredFields(result.current.setValue);
+      result.current.setValue("groomingEvery", "3");
+    });
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent());
+    });
+
+    await waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][0].groomingFrequency).toBeNull();
+    expect(result.current.incomplete).toBe(true);
+  });
+
+  it("does not ask about future appointments when the same frequency is saved again", async () => {
+    const monthly = { ...REX, groomingFrequency: { every: 1, unit: "month" as const } };
+    update.mockResolvedValue(monthly);
+    const { result } = renderHook(
+      () => usePetForm({ pet: monthly, ownerId: "o1", existingPets: [monthly], onClose: vi.fn() }),
+      { wrapper: createWrapper() },
+    );
+
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent());
+    });
+
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(listAppointments).not.toHaveBeenCalled();
+  });
+
   it("requires confirming the aggressive flag before it's set", () => {
     const { result } = renderHook(
       () => usePetForm({ ownerId: "o1", existingPets: [], onClose: vi.fn() }),
@@ -186,14 +263,14 @@ describe("usePetForm", () => {
   });
 
   it("applies a frequency change immediately when there are no future appointments", async () => {
-    update.mockResolvedValue({ ...REX, groomingFrequency: "once_a_month" });
+    update.mockResolvedValue({ ...REX, groomingFrequency: { every: 1, unit: "month" } });
     listAppointments.mockResolvedValue([]);
     const { result } = renderHook(
       () => usePetForm({ pet: REX, ownerId: "o1", existingPets: [REX], onClose: vi.fn() }),
       { wrapper: createWrapper() },
     );
 
-    act(() => result.current.setValue("groomingFrequency", "once_a_month"));
+    act(() => result.current.setFrequency({ every: 1, unit: "month" }));
     await act(async () => {
       await result.current.handleSubmit(fakeSubmitEvent());
     });
@@ -211,7 +288,7 @@ describe("usePetForm", () => {
       { wrapper: createWrapper() },
     );
 
-    act(() => result.current.setValue("groomingFrequency", "once_a_month"));
+    act(() => result.current.setFrequency({ every: 1, unit: "month" }));
     await act(async () => {
       await result.current.handleSubmit(fakeSubmitEvent());
     });
@@ -222,7 +299,7 @@ describe("usePetForm", () => {
   });
 
   it("keeping existing appointments saves the frequency without cancelling anything", async () => {
-    update.mockResolvedValue({ ...REX, groomingFrequency: "once_a_month" });
+    update.mockResolvedValue({ ...REX, groomingFrequency: { every: 1, unit: "month" } });
     listAppointments.mockResolvedValue([
       { id: "a1", petId: REX.id, status: "scheduled", date: "2999-01-01" },
     ]);
@@ -231,7 +308,7 @@ describe("usePetForm", () => {
       { wrapper: createWrapper() },
     );
 
-    act(() => result.current.setValue("groomingFrequency", "once_a_month"));
+    act(() => result.current.setFrequency({ every: 1, unit: "month" }));
     await act(async () => {
       await result.current.handleSubmit(fakeSubmitEvent());
     });
@@ -245,7 +322,7 @@ describe("usePetForm", () => {
   });
 
   it("regenerating cancels the future appointments and saves the new frequency", async () => {
-    update.mockResolvedValue({ ...REX, groomingFrequency: "once_a_month" });
+    update.mockResolvedValue({ ...REX, groomingFrequency: { every: 1, unit: "month" } });
     cancelAppointment.mockResolvedValue({});
     listAppointments.mockResolvedValue([
       { id: "a1", petId: REX.id, status: "scheduled", date: "2999-01-01" },
@@ -255,7 +332,7 @@ describe("usePetForm", () => {
       { wrapper: createWrapper() },
     );
 
-    act(() => result.current.setValue("groomingFrequency", "once_a_month"));
+    act(() => result.current.setFrequency({ every: 1, unit: "month" }));
     await act(async () => {
       await result.current.handleSubmit(fakeSubmitEvent());
     });
@@ -278,7 +355,7 @@ describe("usePetForm", () => {
       { wrapper: createWrapper() },
     );
 
-    act(() => result.current.setValue("groomingFrequency", "once_a_month"));
+    act(() => result.current.setFrequency({ every: 1, unit: "month" }));
     await act(async () => {
       await result.current.handleSubmit(fakeSubmitEvent());
     });
