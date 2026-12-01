@@ -60,6 +60,8 @@ export interface PetInput {
   locationPoint?: MapPoint | null;
   groomingFrequency: GroomingFrequency | null;
   avgServiceDuration: number | null;
+  /** yyyy-mm-dd: se registra como una cita completada ese día. */
+  lastVisitDate?: string;
 }
 
 function toBody(input: PetInput) {
@@ -78,6 +80,7 @@ function toBody(input: PetInput) {
     groomingEvery: input.groomingFrequency?.every ?? null,
     groomingUnit: input.groomingFrequency?.unit ?? null,
     avgServiceDurationMinutes: input.avgServiceDuration || null,
+    ...(input.lastVisitDate && { lastVisitDate: input.lastVisitDate }),
   };
 }
 

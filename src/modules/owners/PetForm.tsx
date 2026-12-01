@@ -12,6 +12,8 @@ import {
   sameFrequency,
   unitLabel,
 } from "@/modules/shared/lib/grooming-frequency";
+import { toISODate } from "@/modules/shared/lib/date-utils";
+import { lastAppointmentLabel } from "@/modules/shared/lib/pet-history";
 import { SIZE_LABEL } from "@/modules/shared/lib/labels";
 import type { Owner, Pet, PetSize } from "@/modules/shared/types";
 
@@ -61,6 +63,7 @@ export function PetForm({ pet = null, owner, existingPets, onSaved, onClose }: P
     cancelFrequencyConflict,
     handleSubmit,
   } = usePetForm({ pet, ownerId: owner.id, existingPets, onSaved, onClose });
+  const todayIso = toISODate(new Date());
 
   if (stage === "aggressive-confirm") {
     return (
@@ -231,6 +234,23 @@ export function PetForm({ pet = null, owner, existingPets, onSaved, onClose }: P
             <div className="field">
               <label htmlFor="pf-duration">Duración promedio (min)</label>
               <input type="number" id="pf-duration" min={1} {...register("avgServiceDuration")} />
+            </div>
+            <div className={`field ${errors.lastVisitDate ? "has-error" : ""}`}>
+              <label htmlFor="pf-last-visit">Última cita (opcional)</label>
+              <input
+                type="date"
+                id="pf-last-visit"
+                max={todayIso}
+                aria-describedby="pf-last-visit-hint"
+                {...register("lastVisitDate")}
+              />
+              <span id="pf-last-visit-hint" className="hint">
+                {pet?.lastAppointmentDate
+                  ? `${lastAppointmentLabel(pet.lastAppointmentDate, todayIso)}. `
+                  : ""}
+                Se guarda como una cita completada.
+              </span>
+              <span className="error-msg">{errors.lastVisitDate?.message}</span>
             </div>
           </div>
           {incomplete && (
