@@ -14,6 +14,7 @@ import {
 import { formatDateShort } from "@/modules/shared/lib/date-utils";
 import { DAY_LABEL } from "@/modules/shared/lib/labels";
 import { isInServiceArea } from "@/modules/shared/lib/maps-links";
+import { deletePetConsequences, lastAppointmentLabel } from "@/modules/shared/lib/pet-history";
 import { isIncomplete } from "@/modules/shared/lib/selectors";
 import { AppointmentDetailModal } from "@/modules/shared/components/AppointmentDetailModal";
 import { AppointmentForm } from "@/modules/shared/components/AppointmentForm";
@@ -35,6 +36,7 @@ export function OwnerDetail({ ownerId }: { ownerId: string }) {
   const {
     owner,
     pets,
+    todayIso,
     upcoming,
     whatsApp,
     loading,
@@ -182,6 +184,9 @@ export function OwnerDetail({ ownerId }: { ownerId: string }) {
                       <span className="text-small">
                         Ubicación: {resolvedLocation || "Sin ubicación"}
                       </span>
+                      <span className="text-small">
+                        {lastAppointmentLabel(p.lastAppointmentDate, todayIso)}
+                      </span>
                       {notOnMap ? (
                         <span className="text-small" style={{ color: "var(--color-accent-text)" }}>
                           No se pudo ubicar en el mapa — revisá la dirección.
@@ -242,8 +247,9 @@ export function OwnerDetail({ ownerId }: { ownerId: string }) {
         <Modal onClose={deletePet.cancel} blocking={deletePet.deleting}>
           <ModalHeader title={`¿Eliminar a ${deletePet.pending.name}?`} />
           <p className="modal-body-text">
-            Usalo solo para quitar una mascota cargada dos veces. Se borra junto con su lugar en la
-            lista de espera, y no se puede deshacer. Si tiene citas no se puede eliminar.
+            Para una mascota cargada dos veces o que falleció.{" "}
+            {deletePetConsequences(deletePet.pending)} Se quita también de la lista de espera. No se
+            puede deshacer.
           </p>
           <div className="modal-actions">
             <button

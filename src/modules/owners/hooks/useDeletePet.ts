@@ -7,10 +7,9 @@ import { translateBusinessRuleError } from "@/modules/shared/lib/api-errors";
 import { petsApi } from "@/modules/shared/lib/pets-api";
 import type { Pet } from "@/modules/shared/types";
 
-// Botón "Eliminar" de la ficha del dueño, pensado para quitar mascotas
-// duplicadas (pedido del usuario, 2026-11-26). Pide confirmación; si la
-// mascota tiene citas, el API la rechaza con 409 y se muestra su mensaje
-// ("borrá la copia que no tiene citas").
+// Botón "Eliminar" de la ficha del dueño, para mascotas duplicadas o que
+// fallecieron (pedido del usuario, 2026-11-26 / 2026-12-01). Pide
+// confirmación; el API borra también sus citas y su lugar en la lista de espera.
 export function useDeletePet() {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<Pet | null>(null);
@@ -21,10 +20,11 @@ export function useDeletePet() {
     onSuccess: async () => {
       setPending(null);
       // La ficha del dueño, la lista de dueños (cuenta mascotas), la agenda
-      // y la lista de espera (sus entradas se borran con la mascota).
+      // (se borraron sus citas) y la lista de espera.
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["pets"] }),
         queryClient.invalidateQueries({ queryKey: ["owners"] }),
+        queryClient.invalidateQueries({ queryKey: ["appointments"] }),
         queryClient.invalidateQueries({ queryKey: ["waiting-list"] }),
       ]);
     },

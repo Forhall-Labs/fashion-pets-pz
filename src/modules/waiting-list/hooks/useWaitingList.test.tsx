@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
+import { addDays, toISODate } from "@/modules/shared/lib/date-utils";
 import type { WaitingEntry } from "@/modules/shared/lib/waiting-list-api";
 
 import { useWaitingListForm } from "./useWaitingListForm";
@@ -122,7 +123,11 @@ describe("useWaitingListForm (HU-5.1)", () => {
   });
 
   it("suggests a range from the owner's fixed visit day", async () => {
-    suggestedRange.mockResolvedValue({ start: "2026-11-07", end: "2026-11-28" });
+    // Relativo a hoy: el form rechaza rangos que ya pasaron (con fechas fijas
+    // este test empezó a fallar el 2026-12-01).
+    const start = addDays(toISODate(new Date()), 7);
+    const end = addDays(start, 21);
+    suggestedRange.mockResolvedValue({ start, end });
     const { result } = renderForm();
     await waitFor(() => expect(result.current.petsLoading).toBe(false));
     await act(() => result.current.choosePet("p-luna"));
@@ -130,7 +135,7 @@ describe("useWaitingListForm (HU-5.1)", () => {
 
     expect(result.current.suggestion).toMatch(/día fijo/);
     expect(create).toHaveBeenCalledWith(
-      { petId: "p-luna", preferredStartDate: "2026-11-07", preferredEndDate: "2026-11-28" },
+      { petId: "p-luna", preferredStartDate: start, preferredEndDate: end },
       expect.any(String),
     );
   });

@@ -45,7 +45,7 @@ describe("useDeletePet", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it("deletes on confirm and refreshes pets, owners and the waiting list", async () => {
+  it("deletes on confirm and refreshes pets, owners, appointments and the waiting list", async () => {
     remove.mockResolvedValue(undefined);
     const { result, invalidate } = setup();
     act(() => result.current.ask(PET));
@@ -54,11 +54,13 @@ describe("useDeletePet", () => {
     await waitFor(() => expect(result.current.pending).toBeNull());
     expect(remove).toHaveBeenCalledWith("pet-2");
     const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey?.[0]);
-    expect(keys).toEqual(expect.arrayContaining(["pets", "owners", "waiting-list"]));
+    expect(keys).toEqual(
+      expect.arrayContaining(["pets", "owners", "appointments", "waiting-list"]),
+    );
     expect(result.current.error).toBeNull();
   });
 
-  it("shows the API message when the pet has appointments", async () => {
+  it("shows the API message when the delete fails", async () => {
     const { ApiError } = await import("@/modules/shared/lib/api-client");
     remove.mockRejectedValue(
       new ApiError(409, ["No se puede eliminar: esta mascota tiene 2 citas."]),
