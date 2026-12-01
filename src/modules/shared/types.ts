@@ -41,6 +41,10 @@ export interface Pet {
   lat: number | null;
   lng: number | null;
   avgServiceDuration: number | null;
+  // Solo vienen en la ficha del dueño (GET /pets?ownerId=…): resumen de citas.
+  lastAppointmentDate?: string | null;
+  appointmentCount?: number;
+  upcomingAppointmentCount?: number;
 }
 
 export interface Appointment {

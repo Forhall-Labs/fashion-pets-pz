@@ -18,6 +18,9 @@ interface PetRecord {
   locationLat: string | number | null;
   locationLng: string | number | null;
   avgServiceDurationMinutes: number | null;
+  lastAppointmentDate?: string | null;
+  appointmentCount?: number;
+  upcomingAppointmentCount?: number;
 }
 
 function toPet(record: PetRecord): Pet {
@@ -34,6 +37,9 @@ function toPet(record: PetRecord): Pet {
     lat: record.locationLat != null ? Number(record.locationLat) : null,
     lng: record.locationLng != null ? Number(record.locationLng) : null,
     avgServiceDuration: record.avgServiceDurationMinutes,
+    lastAppointmentDate: record.lastAppointmentDate,
+    appointmentCount: record.appointmentCount,
+    upcomingAppointmentCount: record.upcomingAppointmentCount,
   };
 }
 
@@ -91,4 +97,6 @@ export const petsApi = {
       .then(toPet),
   update: (id: string, input: PetInput) =>
     apiClient.patch<PetRecord>(`/pets/${id}`, toBody(input)).then(toPet),
+  // Duplicados o mascotas que fallecieron: el API borra también sus citas.
+  remove: (id: string) => apiClient.delete<void>(`/pets/${id}`),
 };
