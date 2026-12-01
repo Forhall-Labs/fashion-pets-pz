@@ -365,6 +365,45 @@ textarea {
   font-size: var(--text-small);
   color: var(--color-accent-text);
 }
+/* Frecuencia "Cada [N] [unidad]" con atajos (PetForm). */
+.freq-field {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.freq-field legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--color-neutral-900);
+}
+.freq-inputs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.freq-inputs input {
+  width: 5.5rem;
+}
+.freq-inputs select {
+  flex: 1;
+  min-width: 0;
+}
+.freq-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.freq-presets .btn {
+  min-height: 44px;
+}
+.freq-presets .btn[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light, var(--color-neutral-50));
+  color: var(--color-primary-dark);
+}
 .field-row {
   display: flex;
   gap: var(--space-4);

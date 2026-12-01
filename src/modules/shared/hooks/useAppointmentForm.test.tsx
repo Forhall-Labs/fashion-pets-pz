@@ -13,7 +13,7 @@ const LUNA: Pet = {
   breed: "Poodle",
   size: "medium",
   isAggressive: false,
-  groomingFrequency: "once_a_month",
+  groomingFrequency: { every: 1, unit: "month" },
   needsPickup: false,
   locationAddress: null,
   lat: null,

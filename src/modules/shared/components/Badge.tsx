@@ -1,4 +1,5 @@
-import { FREQ_LABEL, SIZE_LABEL, STATUS_LABEL } from "../lib/labels";
+import { frequencyLabel } from "../lib/grooming-frequency";
+import { SIZE_LABEL, STATUS_LABEL } from "../lib/labels";
 import type { AppointmentStatus, GroomingFrequency, PetSize } from "../types";
 
 import { CarIcon } from "./CarIcon";
@@ -10,7 +11,7 @@ export function SizeBadge({ size }: { size: PetSize }) {
 }
 
 export function FrequencyBadge({ frequency }: { frequency: GroomingFrequency }) {
-  return <span className="badge badge-size">{FREQ_LABEL[frequency]}</span>;
+  return <span className="badge badge-size">{frequencyLabel(frequency)}</span>;
 }
 
 export function ServiceBadge({ name }: { name: string }) {

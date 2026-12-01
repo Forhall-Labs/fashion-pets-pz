@@ -12,7 +12,7 @@ const basePet: Pet = {
   breed: "Labrador",
   size: "extra_large",
   isAggressive: false,
-  groomingFrequency: "once_a_month",
+  groomingFrequency: { every: 1, unit: "month" },
   needsPickup: true,
   locationAddress: null,
   lat: null,
