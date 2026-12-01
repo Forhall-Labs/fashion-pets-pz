@@ -76,6 +76,7 @@ export function useOwnerDetail(ownerId: string) {
   return {
     owner,
     pets,
+    todayIso,
     upcoming,
     whatsApp,
     loading,
